@@ -5,6 +5,9 @@
 *.ko
 *.zip
 
+# 例外：解锁用的海外版 ABL，需要随仓库分发
+!ABL_OWWE231.elf
+
 # 打包中间产物
 toolbox/build/
 toolbox/*.spec
