@@ -1,0 +1,15 @@
+# 二进制与镜像
+*.img
+*.bin
+*.elf
+*.ko
+*.zip
+
+# 打包中间产物
+toolbox/build/
+toolbox/*.spec
+toolbox/selftest.txt
+toolbox/dist/selftest.txt
+toolbox/dist/crash.log
+__pycache__/
+*.pyc
