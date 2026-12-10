@@ -149,16 +149,7 @@ Device already : unlocked!        ← 重复执行时的幂等提示
 
 ~~### ④ 立刻刷回原厂 ABL~~
 
-~~证据（来自Antigravity）：~~
-~~Ran find code references to flashing unlock handlers~~
-~~Ran locate flashing unlock handler function address~~
-~~Ran disassemble flashing unlock handler and command table~~
-~~Ran disassemble SetDeviceUnlock at 0x53da0~~
-~~Ran disassemble unlock post-actions and reboot logic~~
-~~Ran verify 0x9890, 0x54468, and rest of 0x19f18~~
-~~Ran verify RebootDevice callers and critical partition check~~
-~~Ran check IsCriticalPartition logic at 0x53568~~
-~~Ran dump CriticalPartitions list from 0x6d370~~
+~~证据：~~
 
 ~~对 ABL_OWWE231.elf 进行了反汇编核实，结论非常明确：~~
 
@@ -191,7 +182,7 @@ Device already : unlocked!        ← 重复执行时的幂等提示
 
 ~~所以刷回必须在 fastboot 内完成。解锁状态存在 RPMB，与 ABL 无关，EDL 刷机不影响解锁状态。~~
 
-**已证明 `flash:` 命令调用的 Critical Partition 校验函数，直接报错 `Flashing is not allowed for Critical Partitions`，拒绝刷入。因此方案失败。除非接受必须前往售后进行救砖的事实。**
+**已证明 `flash` 命令调用的 Critical Partition 校验函数会导致刷入原 ABL 时直接报错 `Flashing is not allowed for Critical Partitions`，拒绝刷入。因此方案失败，除非接受必须前往售后进行救砖的事实。救砖以后手表即为解锁状态。但是，实测刷入错误的 ABL 可能会导致无法通过常规方式进入 EDL 包括但不限于：关机长按按键，短接 D+ 和 GND ，因人而异。可能必须寄修进行拆机处理。**
 
 ---
 
