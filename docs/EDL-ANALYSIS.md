@@ -126,50 +126,102 @@ ABL 里有一套 recovery message 机制，但它只能让设备下次启动进 
 
 ## 三、实证：XBL 的软件 EDL 路径在本机不可用
 
-XBL（5,382,152 字节）里确实有 EDL 代码，但配置缺失。
+XBL 里有两套 EDL 相关机制，都被裁掉了。
 
-### 代码存在
+### 3.1 shell 的 `edl` 命令无条件返回 EFI_UNSUPPORTED
 
-```
-@0xe3eb4  EDLCookieAddr
-@0xe3df9  DloadCookieAddr
-@0xe3e35  DloadCookieValue
-```
-
-### 但只有错误消息，没有配置定义
-
-全文搜索 `Dload`，**只有 4 处命中，全是错误消息**：
+XBL 内嵌 UEFI Shell 的命令表里确实有 `edl`：
 
 ```
-@0xe3df9  DloadCookieAddr.DloadCookieAddr not found in uefiplat.cfg
-@0xe3e09  DloadCookieValue.DloadCookieValue not found in uefiplat.cfg
-@0xe3e35  DloadCookieAddr.DloadCookieAddr not found in uefiplat.cfg
-@0xe3e46  DloadCookieValue.DloadCookieValue not found in uefiplat.cfg
+RVA 0x19111  "edl;"
+RVA 0x19116  " Enter edl storage mode if supported"
 ```
 
-### uefiplat.cfg 实际包含的配置段
-
-扫描 XBL 内嵌的 cfg 明文（0x4fc000–0x501000），全部段名：
+命令表项（模块 MZ@0x502fe0，每项 32 字节）：
 
 ```
-[VersionNum]  [GPT]  [PIL]  [IMAGE_LOAD_INFO_REGION]  [RETAIL]  [AUTO]
-[CORE_MODEM]  [CORE_ADSP]  [SLPI]  [CDSP]  [SPSS]  [ABL]  [ImageFv]
-[PlatformCommon]  [PlatformMTP]  [PlatformQRD]  [PlatformIDP]  [PlatformWDP]
-[BATTERY_PROFILE]  [Bds]  [QcomBds]
+@0x51c640  handler   0xf1e8
+@0x51c648  名称      0x19111  "edl;"
+@0x51c650  帮助      0x19116  " Enter edl storage mode if supported"
+@0x51c658  保留      0x0
 ```
 
-**没有任何 [Dload] 段，也没有 DloadCookieAddr / DloadCookieValue 的赋值。**
+**handler 的反汇编：**
 
-### 后果
+```asm
+0xf1e8  stp   x29, x30, [sp, #-0x10]!
+0xf1f0  adrp  x0, #0x1b000
+0xf1f4  adrp  x1, #0x18000
+0xf1f8  add   x0, x0, #0xa8           ; 命令上下文 0x1b0a8
+0xf1fc  add   x1, x1, #0x187          ; "UsbfnMsdApp"
+0xf200  mov   x2, xzr
+0xf204  bl    #0x10684                ; 执行 UsbfnMsdApp
+0xf208  mov   x0, #-0x7ffffffffffffffd ; 0x8000000000000003
+0xf210  ret                            ; EFI_UNSUPPORTED
+```
 
-XBL 的 `edl` 命令（UEFI Shell 命令，帮助文本 `edl; Enter edl storage mode if supported`）
-执行时会走到"读 cfg 里的 cookie 地址"这一步，读不到就打印 `not found in uefiplat.cfg` 然后放弃。
+**`0x10684` 的返回值被直接丢弃，handler 固定返回 `EFI_UNSUPPORTED`。**
 
-**「if supported」这个措辞是准确的 —— 本设备就不 supported。**
+也就是说：这条命令无论设备处于什么状态、传什么参数，都不会真正执行。
+
+帮助文本里那句 **"if supported"** 是准确的 —— 本设备就是 not supported。
+
+### 3.2 工厂菜单的 "EDL Mode" 走同一条路
+
+工厂菜单配置（XBL 内嵌 cfg）：
+
+```
+Label = "MassStorage".App = UsbfnMsdApp.Arg = "MassStorage"
+Label = "EDL Mode".App = Cmd.Arg = "edl"
+```
+
+注意区别：
+- **MassStorage** → `App = UsbfnMsdApp`（直接调 App，可用）
+- **EDL Mode** → `App = Cmd.Arg = "edl"`（走 shell 命令，即上面那个返回 UNSUPPORTED 的）
+
+**所以就算能进工厂菜单，选 "EDL Mode" 也不会进 EDL。**
+
+### 3.3 写 cookie 的路径同样缺配置
+
+XBL 里有 `EDLCookieAddr`、`DloadCookieAddr`、`DloadCookieValue` 这些字符串，
+全文搜 `Dload` **只有 4 处命中，全是错误消息**：
+
+```
+DloadCookieAddr not found in uefiplat.cfg
+DloadCookieValue not found in uefiplat.cfg
+```
+
+扫 XBL 内嵌的 cfg 明文，全部段名：
+
+```
+[VersionNum] [GPT] [PIL] [IMAGE_LOAD_INFO_REGION] [RETAIL] [AUTO]
+[CORE_MODEM] [CORE_ADSP] [SLPI] [CDSP] [SPSS] [ABL] [ImageFv]
+[PlatformCommon] [PlatformMTP] [PlatformQRD] [PlatformIDP] [PlatformWDP]
+[BATTERY_PROFILE] [Bds] [QcomBds]
+```
+
+**没有 [Dload] 段，没有 cookie 地址定义。**
+
+`EDLCookieAddr` 出现在一条 ASSERT 字符串里（`EDLCookieAddr.IoLibArm.c.(Address & 1) == 0`），
+只是断言标签，不是可用的功能配置。
+
+### 3.4 小结
+
+| 层 | 机制 | 本机状态 |
+|---|---|---|
+| PBL | D+ 短接 / IMEM cookie / 按键 | **唯一入口，硬件决定** |
+| XBL | shell `edl` 命令 | 固定返回 EFI_UNSUPPORTED |
+| XBL | 工厂菜单 EDL Mode | 依赖上面的命令，同样不可用 |
+| XBL | 写 cookie 到 IMEM | cfg 无地址定义 |
+| ABL | `reboot edl` | 不存在 |
+| ABL | BCB `boot-edl` | 不识别 |
+| ABL | `WriteRecoveryMessageEdl` | 只打印错误 |
+
+**三层软件 EDL 入口全部被裁掉。这台设备只能靠硬件强制。**
 
 ---
 
-## 四、为什么刷 ABL 与 EDL 无关
+## 四、实证：ABL 里的 EDL 痕迹及为何用不上
 
 | 能力 | 由谁决定 | 刷 ABL 是否影响 |
 |---|---|---|
