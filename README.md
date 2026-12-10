@@ -147,38 +147,36 @@ Device unlocked: true
 Device already : unlocked!        ← 重复执行时的幂等提示
 ```
 
-### ④ 立刻刷回原厂 ABL
+~~### ④ 立刻刷回原厂 ABL~~
 
-证据（来自Antigravity）：
-Ran find code references to flashing unlock handlers
-Ran locate flashing unlock handler function address
-Ran disassemble flashing unlock handler and command table
-Ran disassemble SetDeviceUnlock at 0x53da0
-Ran disassemble unlock post-actions and reboot logic
-Ran verify 0x9890, 0x54468, and rest of 0x19f18
-Ran verify RebootDevice callers and critical partition check
-Ran check IsCriticalPartition logic at 0x53568
-Ran dump CriticalPartitions list from 0x6d370
+~~证据（来自Antigravity）：~~
+~~Ran find code references to flashing unlock handlers~~
+~~Ran locate flashing unlock handler function address~~
+~~Ran disassemble flashing unlock handler and command table~~
+~~Ran disassemble SetDeviceUnlock at 0x53da0~~
+~~Ran disassemble unlock post-actions and reboot logic~~
+~~Ran verify 0x9890, 0x54468, and rest of 0x19f18~~
+~~Ran verify RebootDevice callers and critical partition check~~
+~~Ran check IsCriticalPartition logic at 0x53568~~
+~~Ran dump CriticalPartitions list from 0x6d370~~
 
-对 ABL_OWWE231.elf 进行了反汇编核实，结论非常明确：
+~~对 ABL_OWWE231.elf 进行了反汇编核实，结论非常明确：~~
 
-**解锁后会不会立即执行重启？**
-**不会。解锁完成后会直接返回 `OKAY` 并停留在 Fastboot，不会立即重启。**
+~~**解锁后会不会立即执行重启？**~~
+~~**不会。解锁完成后会直接返回 `OKAY` 并停留在 Fastboot，不会立即重启。**~~
 
-反汇编证据如下：
-- `flashing unlock` 对应的入口函数为 `0x51430`，直接调用 `SetDeviceUnlock(1)`（`0x53da0`）。
-- 在 `0x53da0` 中：
-  1. 校验 `IsUnlocked()` 与 `IsAllowUnlock`（未通过则报 `Flashing Unlock is not allowed`）。
-  2. 调用 `0x19f18(0, 1)` 将解锁状态写入 `devinfo`，并将 `recovery\n--wipe_data\n--reason=MasterClearConfirm\n--locale=en_US\n` 写入 `misc` 分区（**此函数内不触发重启**）。
-  3. 写入成功后，在 `0x53e70` 发送 `FastbootOkay("")`，接着在 `0x53e80` 调用 `0x95c4`：
-     - 若返回非 0，则直接跳转到 `0x53e58` 返回，**跳过** `0x53ea8` 处的 `RebootDevice(1)`（`0x1da10`）。
-     - 而 **`0x95c4` 内部直接硬编码 `mov w0, #1; ret`（恒返回 1）**。
-- 因此 `0x53ea8` 的重启分支永远不会被执行，解锁后设备会继续停留在 Fastboot。
+~~反汇编证据如下：~~
+~~- `flashing unlock` 对应的入口函数为 `0x51430`，直接调用 `SetDeviceUnlock(1)`（`0x53da0`）。~~
+~~- 在 `0x53da0` 中：~~
+~~  1. 校验 `IsUnlocked()` 与 `IsAllowUnlock`（未通过则报 `Flashing Unlock is not allowed`）。~~
+~~  2. 调用 `0x19f18(0, 1)` 将解锁状态写入 `devinfo`，并将 `recovery\n--wipe_data\n--reason=MasterClearConfirm\n--locale=en_US\n` 写入 `misc` 分区（**此函数内不触发重启**）。~~
+~~  3. 写入成功后，在 `0x53e70` 发送 `FastbootOkay("")`，接着在 `0x53e80` 调用 `0x95c4`：~~
+~~     - 若返回非 0，则直接跳转到 `0x53e58` 返回，**跳过** `0x53ea8` 处的 `RebootDevice(1)`（`0x1da10`）。~~
+~~     - 而 **`0x95c4` 内部直接硬编码 `mov w0, #1; ret`（恒返回 1）**。~~
+~~- 因此 `0x53ea8` 的重启分支永远不会被执行，解锁后设备会继续停留在 Fastboot。~~
 
-```bash
-./scripts/flash-abl.sh --restore
-fastboot reboot
-```
+~~`./scripts/flash-abl.sh --restore`~~  
+~~`fastboot reboot`~~
 
 ~~这一步不能省，原因是两个系统的差异决定了海外版 ABL 引导不了国行设备：~~
 
