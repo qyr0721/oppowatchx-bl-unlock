@@ -1,4 +1,4 @@
-# OPPO Watch X / 一加手表 2 Bootloader 解锁
+# OPPO Watch X / 一加手表 2 Bootloader 解锁（未成功）
 
 ---
 
