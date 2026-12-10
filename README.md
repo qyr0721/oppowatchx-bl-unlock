@@ -191,7 +191,7 @@ Device already : unlocked!        ← 重复执行时的幂等提示
 
 ~~所以刷回必须在 fastboot 内完成。解锁状态存在 RPMB，与 ABL 无关，EDL 刷机不影响解锁状态。~~
 
-**已证明 `flash:` 命令调用的 Critical Partition 校验函数，直接报错 `Flashing is not allowed for Critical Partitions`，拒绝刷入。因此方案失败。**
+**已证明 `flash:` 命令调用的 Critical Partition 校验函数，直接报错 `Flashing is not allowed for Critical Partitions`，拒绝刷入。因此方案失败。除非接受必须前往售后进行救砖的事实。**
 
 ---
 
