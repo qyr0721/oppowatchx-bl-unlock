@@ -180,18 +180,20 @@ Ran dump CriticalPartitions list from 0x6d370
 fastboot reboot
 ```
 
-这一步不能省，原因是两个系统的差异决定了海外版 ABL 引导不了国行设备：
+~~这一步不能省，原因是两个系统的差异决定了海外版 ABL 引导不了国行设备：~~
 
-| | 国行 ColorOS | 海外 WearOS |
-|---|---|---|
-| 系统分区 | 单槽 `swap` | `swap_a` / `vbmeta_a` |
-| 启动分区 | `boot` | 额外需要 `init_boot` |
-| 启动配置 | 无 | 需要 `#BOOTCONFIG` |
-| 板级数据 | 12 处使用 `oplusreserve` | 不使用 |
+~~| | 国行 ColorOS | 海外 WearOS |~~
+~~|---|---|---|~~
+~~| 系统分区 | 单槽 `swap` | `swap_a` / `vbmeta_a` |~~
+~~| 启动分区 | `boot` | 额外需要 `init_boot` |~~
+~~| 启动配置 | 无 | 需要 `#BOOTCONFIG` |~~
+~~| 板级数据 | 12 处使用 `oplusreserve` | 不使用 |~~
 
-海外版 ABL 加载时找不到 `init_boot` 和 `BOOTCONFIG`，启动流程会停在中途。而 OPPO Watch 似乎阉割了 fastboot 模式的进入方式，导致重启后 `abl` 分区就再也无法写入，只能前往售后 EDL 救砖。
+~~海外版 ABL 加载时找不到 `init_boot` 和 `BOOTCONFIG`，启动流程会停在中途。而 OPPO Watch 似乎阉割了 fastboot 模式的进入方式，导致重启后 `abl` 分区就再也无法写入，只能前往售后 EDL 救砖。~~
 
-所以刷回必须在 fastboot 内完成。解锁状态存在 RPMB，与 ABL 无关，EDL 刷机不影响解锁状态。
+~~所以刷回必须在 fastboot 内完成。解锁状态存在 RPMB，与 ABL 无关，EDL 刷机不影响解锁状态。~~
+
+**已证明 `flash:` 命令调用的 Critical Partition 校验函数，直接报错 `Flashing is not allowed for Critical Partitions`，拒绝刷入。因此方案失败。**
 
 ---
 
