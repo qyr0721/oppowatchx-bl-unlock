@@ -883,10 +883,36 @@ def selftest():
     return 0 if ok else 1
 
 
+def hide_console():
+    """用 --console 打包后隐藏黑色控制台窗口。
+
+    为什么不用 --windowed：PyInstaller 的 windowed bootloader（runw.exe）
+    在部分 Windows 环境下创建临时目录会失败，报
+    "Could not create temporary directory!"，程序根本起不来。
+    console bootloader（run.exe）没有这个问题，所以打完再隐藏窗口。
+
+    注意：只用 SW_HIDE，不要 FreeConsole / 重定向 stdout，
+    否则会影响 subprocess 的输出捕获。
+    """
+    if not getattr(sys, "frozen", False):
+        return
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+        if hwnd:
+            ctypes.windll.user32.ShowWindow(hwnd, 0)   # SW_HIDE
+    except Exception:
+        pass
+
+
 def main():
     # 自检触发方式：命令行参数 或 环境变量（打包后 argv 传递不可靠）
     if "--selftest" in sys.argv or os.environ.get("WBL_SELFTEST") == "1":
         sys.exit(selftest())
+
+    hide_console()
 
     # 打包后无控制台，任何异常都要落到文件，否则用户只看到闪退
     crash_log = work_dir() / "crash.log"
