@@ -186,12 +186,12 @@ Device already : unlocked!        ← 重复执行时的幂等提示
 
 ---
 
-## 图形化工具箱
+~~## 图形化工具箱~~
 
-不想敲命令的话，用 [`toolbox/WatchBLToolbox.exe`](toolbox/) —— 双击运行，
-所有步骤都做成按钮，带状态检测、二次确认、自动回滚。
+~~不想敲命令的话，用 [`toolbox/WatchBLToolbox.exe`](toolbox/) —— 双击运行，~~
+~~所有步骤都做成按钮，带状态检测、二次确认、自动回滚。~~
 
-详见 [`toolbox/README.md`](toolbox/README.md)。
+~~详见 [`toolbox/README.md`](toolbox/README.md)。~~
 
 ---
 
